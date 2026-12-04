@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>画作创造性评价预实验</title>
+    <script src="https://unpkg.com/jspsych@7.3.4"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@1.1.3"></script>
+    <link href="https://unpkg.com/jspsych@7.3.4/css/jspsych.css" rel="stylesheet" type="text/css" />
+    <style>
+        body { background-color: #f5f5f5; color: #333; font-family: "Microsoft YaHei", sans-serif; }
+        .jspsych-content { max-width: 1000px; width: 95%; }
+        .instruction-box { text-align: left; line-height: 1.9; font-size: 20px; background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin: 20px auto; }
+        h2 { color: #2c3e50; border-bottom: 2px solid #ccc; padding-bottom: 10px; font-size: 24px; margin-top: 0; }
+        .highlight-box { background: #f8f9fa; padding: 18px 22px; border-left: 4px solid #3498db; margin: 18px 0; font-size: 18px; line-height: 1.8; }
+        .warn-box { background: #fff8e6; border-left: 4px solid #f39c12; padding: 16px 20px; margin: 18px 0; font-size: 18px; }
+        .art-container { width: 100%; text-align: center; margin-bottom: 24px; }
+        .art-img { max-width: 100%; max-height: 420px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 1px solid #ddd; object-fit: contain; }
+        .rating-section { background: #fafafa; padding: 16px 20px; border-radius: 8px; border: 1px solid #eee; margin-bottom: 16px; }
+        .rating-question { font-size: 18px; margin-bottom: 10px; color: #333; text-align: left; font-weight: bold; }
+        .rating-labels { display: flex; justify-content: space-between; width: 100%; font-size: 14px; color: #777; margin-bottom: 6px; }
+        .rating-btn-group { display: flex; gap: 12px; justify-content: flex-start; }
+        .rating-btn { font-size: 18px !important; width: 45px; height: 45px; border-radius: 50% !important; background-color: #fff !important; color: #333 !important; border: 2px solid #ccc !important; cursor: pointer; transition: 0.2s; padding: 0 !important; margin: 0 !important; display: flex; justify-content: center; align-items: center; }
+        .rating-btn:hover { border-color: #3498db !important; background-color: #f0f8ff !important; }
+        .rating-btn.selected { background-color: #3498db !important; color: white !important; border-color: #3498db !important; transform: scale(1.1); box-shadow: 0 4px 8px rgba(52,152,219,0.4) !important; }
+        
+        /* 按钮通用样式 */
+        .jspsych-btn { font-size: 20px !important; padding: 12px 40px !important; background-color: #3498db !important; color: white !important; border: none !important; border-radius: 8px !important; cursor: pointer !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important; margin: 20px auto !important; transition: 0.3s; display: block; width: 280px; text-align: center; text-decoration: none; }
+        .jspsych-btn:hover:not(:disabled) { background-color: #2980b9 !important; }
+        .jspsych-btn:disabled { background-color: #95a5a6 !important; cursor: not-allowed !important; opacity: 0.6; box-shadow: none !important; }
+        .jspsych-btn.secondary { background-color: #27ae60 !important; }
+        
+        .demo-row { margin: 24px 0; font-size: 19px; }
+        .demo-row label { margin-right: 12px; }
+        .demo-row select, .demo-row input { font-size: 18px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+        .demo-row .radio-label { margin-right: 22px; cursor: pointer; }
+        .demo-row .radio-label input { transform: scale(1.4); margin-right: 6px; }
+        .err-tip { color: #e74c3c; display: none; margin: 12px 0; }
+        .completion-code { font-size: 36px; font-weight: bold; color: #c0392b; letter-spacing: 3px; margin: 16px 0; }
+    </style>
+</head>
+<body>
+<script>
+// ===================== 请修改这里为你的见数后问卷链接 =====================
+var BACK_CREDAMO_URL = "https://credamo.com/s/这里替换成你的后问卷链接";
+// ========================================================================
+
+var jsPsych = initJsPsych({ on_finish: function(){} });
+var trialResults = [];
+var cached_demo = {};
+var imageErrorFallback = "this.onerror=null; this.src='https://via.placeholder.com/600x400?text=Image+Missing';";
+
+//读取见数pid
+var pid = jsPsych.data.getURLVariable("pid");
+jsPsych.data.addProperties({pid: pid});
+
+// ==========================================
+// 1. 随机分组与图片列表设置
+// ==========================================
+var assignedGroup = Math.random() < 0.5 ? "A" : "B";
+var groupA_ids = [2, 5, 6, 8, 11, 13, 14, 17, 19, 20, 23, 26, 28, 29, 31, 34, 36, 39, 41, 43, 45, 46, 47, 48, 51, 54, 56, 59, 60, 61, 63, 65, 66, 67, 71, 72, 75, 76, 78, 81, 82, 83, 84, 90, 91, 95, 96, 97, 100, 101, 102, 103, 105, 108];
+var groupB_ids = [1, 3, 4, 7, 9, 10, 12, 15, 16, 18, 21, 22, 24, 25, 27, 30, 32, 33, 35, 37, 38, 40, 42, 44, 49, 50, 52, 53, 55, 57, 58, 62, 64, 68, 69, 70, 73, 74, 77, 79, 80, 85, 86, 87, 88, 89, 92, 93, 94, 98, 99, 104, 106, 107];
+var currentIds = assignedGroup === "A" ? groupA_ids : groupB_ids;
+var imageList = [];
+for(var i = 0; i < currentIds.length; i++){
+    var picid = currentIds[i];
+    var numStr = String(picid).padStart(3,"0");
+    imageList.push({
+        pic_id: picid,
+        path: "images/" + assignedGroup + "组/p_" + numStr + ".jpg"
+    });
+}
+
+var shuffledImageList = jsPsych.randomization.shuffle(imageList);
+// ==========================================
+// 2. 流程组件定义
+// ==========================================
+function createInfoTrial(stimulusHTML, phaseName){
+    return {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: stimulusHTML + '<button id="info-next-btn" class="jspsych-btn">下一页</button>',
+        choices: "NO_KEYS",
+        data: {phase: phaseName},
+        on_load: function(){
+            var btn = document.getElementById("info-next-btn");
+            btn.onclick = function() {
+                btn.disabled = true; // 防连点
+                jsPsych.finishTrial();
+            };
+        }
+    };
+}
+function createBreakTrial(percentText){
+    return {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `
+        <div class="instruction-box" style="text-align:center;">
+            <h2>休息时间</h2>
+            <p>${percentText}</p>
+            <p>你可以短暂放松眼睛，调整状态。请尽量保持稳定的作答节奏，准备好后点击按钮继续实验。</p>
+            <button id="break-next-btn" class="jspsych-btn">继续实验</button>
+        </div>`,
+        choices:"NO_KEYS",
+        data:{phase:"break"},
+        on_load:function(){
+            var btn = document.getElementById("break-next-btn");
+            btn.onclick = function() {
+                btn.disabled = true; // 防连点
+                jsPsych.finishTrial();
+            };
+        }
+    };
+}
+function makePicTrial(picItem){
+    function getBtnGroup(){
+        let s = "";
+        for(let i=1;i<=7;i++) s += `<button class="rating-btn" data-val="${i}">${i}</button>`;
+        return s;
+    }
+    let html = `
+    <div class="instruction-box" style="text-align:center;">
+        <div class="art-container">
+            <img src="${picItem.path}" class="art-img" onerror="${imageErrorFallback}" alt="画作">
+        </div>
+        <div style="text-align:left;">
+            <div class="rating-section">
+                <div class="rating-question">1. 你认为这幅图片的构思、画面表现具有多大的独创性？</div>
+                <div class="rating-labels"><span>1=完全不符合</span><span>7=非常符合</span></div>
+                <div class="rating-btn-group" id="g1">${getBtnGroup()}</div>
+            </div>
+            <div class="rating-section">
+                <div class="rating-question">2. 你认为这幅图片富有想象力，构思新颖？</div>
+                <div class="rating-labels"><span>1=完全不符合</span><span>7=非常符合</span></div>
+                <div class="rating-btn-group" id="g2">${getBtnGroup()}</div>
+            </div>
+            <div class="rating-section">
+                <div class="rating-question">3. 你认为这幅画面绘制精致，细节完整，完成度高？</div>
+                <div class="rating-labels"><span>1=完全不符合</span><span>7=非常符合</span></div>
+                <div class="rating-btn-group" id="g3">${getBtnGroup()}</div>
+            </div>
+        </div>
+        <button id="pic-next" class="jspsych-btn" style="display:none;">下一张</button>
+    </div>`;
+    return {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: html,
+        choices: "NO_KEYS",
+        data: {phase:"pic_rating", pic_id: picItem.pic_id},
+        on_load: function(){
+            const startTime = performance.now();
+            const scoreData = { s1:null, rt1:null, s2:null, rt2:null, s3:null, rt3:null };
+            const nextBtn = document.getElementById("pic-next");
+            document.querySelectorAll("#g1 .rating-btn").forEach(btn=>{
+                btn.onclick = function(){
+                    const v = Number(this.dataset.val); scoreData.s1 = v;
+                    if(scoreData.rt1 === null) scoreData.rt1 = Math.round(performance.now()-startTime);
+                    document.querySelectorAll("#g1 .rating-btn").forEach(b=>b.classList.remove("selected"));
+                    this.classList.add("selected"); checkAllFilled();
+                };
+            });
+            document.querySelectorAll("#g2 .rating-btn").forEach(btn=>{
+                btn.onclick = function(){
+                    const v = Number(this.dataset.val); scoreData.s2 = v;
+                    if(scoreData.rt2 === null) scoreData.rt2 = Math.round(performance.now()-startTime);
+                    document.querySelectorAll("#g2 .rating-btn").forEach(b=>b.classList.remove("selected"));
+                    this.classList.add("selected"); checkAllFilled();
+                };
+            });
+            document.querySelectorAll("#g3 .rating-btn").forEach(btn=>{
+                btn.onclick = function(){
+                    const v = Number(this.dataset.val); scoreData.s3 = v;
+                    if(scoreData.rt3 === null) scoreData.rt3 = Math.round(performance.now()-startTime);
+                    document.querySelectorAll("#g3 .rating-btn").forEach(b=>b.classList.remove("selected"));
+                    this.classList.add("selected"); checkAllFilled();
+                };
+            });
+            function checkAllFilled(){
+                nextBtn.style.display = (scoreData.s1!==null && scoreData.s2!==null && scoreData.s3!==null) ? "block" : "none";
+            }
+            nextBtn.onclick = function(){
+                nextBtn.disabled = true;
+                const rt_total = Math.round(performance.now() - startTime);
+                const creat_sum = scoreData.s1 + scoreData.s2 + scoreData.s3;
+                const creat_mean = Number((creat_sum / 3).toFixed(3));
+                trialResults.push({
+                    group: assignedGroup,
+                    pic_id: picItem.pic_id,
+                    orig: scoreData.s1, rt_orig: scoreData.rt1,
+                    imag: scoreData.s2, rt_imag: scoreData.rt2,
+                    fine: scoreData.s3, rt_fine: scoreData.rt3,
+                    creat_sum: creat_sum, creat_mean: creat_mean,
+                    rt_total: rt_total
+                });
+                jsPsych.finishTrial();
+            };
+        }
+    };
+}
+// ==========================================
+// 3. 带二次确认的指导语 Trial
+// ==========================================
+var instructionWithConfirmTrial = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: `
+    <div class="instruction-box">
+        <h2>评分指导语</h2>
+        <p>接下来你将看到一系列画作，请依靠第一直觉进行评价，不必反复推敲。评分采用 <b>1–7 李克特量表</b>：1＝完全不符合，7＝非常符合。</p>
+        <div class="highlight-box">
+            <b>① 独创性：</b>画面构思、视觉表达是否新颖独特，不落俗套；<br>
+            <b>② 想象力：</b>画面意境、构思是否富有想象感；<br>
+            <b>③ 精致性：</b>画面细节完整度、绘制完成质量。
+        </div>
+        <p>每一张图片出现前会有短暂注视点；必须完成全部三道打分，“下一张”按钮才会激活。遇到难以判断的图片，也请给出你的主观感受，没有对错。</p>
+        <div class="warn-box">
+            <b>操作提醒：</b>三道评分全部选好后，“下一张”按钮才会出现。中途请勿刷新或关闭浏览器，否则当前进度会丢失。
+        </div>
+        
+        <div style="margin-top: 40px; padding: 20px; background: #fff4e5; border-radius: 8px; border: 2px solid #f39c12; text-align: center;">
+            <label style="cursor: pointer; font-size: 20px; color: #d35400; display: flex; align-items: center; justify-content: center; margin: 0;">
+                <input type="checkbox" id="guide_confirm" style="width: 24px; height: 24px; margin-right: 12px; cursor: pointer;">
+                <b>我已仔细阅读并理解上述评分标准，承诺认真完成全部评价</b>
+            </label>
+        </div>
+        
+        <button id="guide-next-btn" class="jspsych-btn" style="margin-top: 30px;" disabled>下一页</button>
+    </div>
+    `,
+    choices: "NO_KEYS",
+    data: { phase: "instruction" },
+    on_load: function() {
+        var cb = document.getElementById("guide_confirm");
+        var btn = document.getElementById("guide-next-btn");
+        
+        cb.onchange = function() {
+            if (cb.checked) {
+                btn.disabled = false;
+                btn.style.backgroundColor = "#3498db";
+                btn.style.cursor = "pointer";
+                btn.style.opacity = "1";
+            } else {
+                btn.disabled = true;
+                btn.style.backgroundColor = "#95a5a6";
+                btn.style.cursor = "not-allowed";
+                btn.style.opacity = "0.6";
+            }
+        };
+        
+        btn.onclick = function() {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            jsPsych.finishTrial();
+        };
+    }
+};
+var demoTrial = {
+    type: jsPsychHtmlKeyboardResponse,
+    stimulus: `
+    <div class="instruction-box">
+        <h2>基本信息</h2>
+        <div class="demo-row">
+            <label>您的年龄：</label>
+            <select id="age_sel"><option value="">请选择</option></select>
+        </div>
+        <div class="demo-row">
+            <label>您的性别：</label>
+            <label class="radio-label"><input type="radio" name="g" value="男">男</label>
+            <label class="radio-label"><input type="radio" name="g" value="女">女</label>
+        </div>
+        <div class="demo-row">
+            <label>是否有美术绘画相关学习/创作经历：</label>
+            <label class="radio-label"><input type="radio" name="art_exp" value="无">无</label>
+            <label class="radio-label"><input type="radio" name="art_exp" value="业余学习">业余学习</label>
+            <label class="radio-label"><input type="radio" name="art_exp" value="美术相关专业">美术相关专业</label>
+        </div>
+        <div class="err-tip" id="demo_err">请完整填写全部信息</div>
+        <button id="demo_finish_btn" class="jspsych-btn">确认提交</button>
+    </div>`,
+    choices:"NO_KEYS",
+    data:{phase:"demographic"},
+    on_load:function(){
+        var sel = document.getElementById("age_sel");
+        for(let a=18;a<=65;a++){
+            let opt = document.createElement("option");
+            opt.value = a; opt.innerText = a+"岁";
+            sel.appendChild(opt);
+        }
+        document.getElementById("demo_finish_btn").onclick = function(){
+            const ageVal = sel.value;
+            const genderEl = document.querySelector('input[name="g"]:checked');
+            const artExpEl = document.querySelector('input[name="art_exp"]:checked');
+            if(!ageVal || !genderEl || !artExpEl){
+                document.getElementById("demo_err").style.display = "block"; return;
+            }
+            document.getElementById("demo_err").style.display = "none";
+            this.disabled = true;
+            cached_demo = {
+                age:Number(ageVal),
+                gender: genderEl.value,
+                art_experience: artExpEl.value
+            };
+            jsPsych.finishTrial();
+        };
+    },
+    on_finish:function(){
+        const completionCode = String(Math.floor(100000 + Math.random()*900000));
+        const headers = ["pid","completion_code","group","pic_id","orig","rt_orig","imag","rt_imag","fine","rt_fine","creat_sum","creat_mean","rt_total","age","gender","art_experience"];
+        const csvRows = trialResults.map(r => [
+            pid,
+            completionCode,
+            r.group,
+            r.pic_id,
+            r.orig,
+            r.rt_orig,
+            r.imag,
+            r.rt_imag,
+            r.fine,
+            r.rt_fine,
+            r.creat_sum,
+            r.creat_mean,
+            r.rt_total,
+            cached_demo.age,
+            cached_demo.gender,
+            cached_demo.art_experience
+        ].join(","));
+        const csvText = headers.join(",") + "\n" + csvRows.join("\n");
+        const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8" });
+        const downloadUrl = URL.createObjectURL(blob);
+        const fileName = `pretest_${assignedGroup}_${pid}_${completionCode}.csv`;
+
+        document.body.innerHTML = `
+        <div style="max-width:780px; margin:60px auto; background:#fff; padding:45px 50px; text-align:center; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.08); font-family:'Microsoft YaHei',sans-serif;">
+            <h2 style="color:#27ae60; border-bottom:none; margin-bottom:10px;">实验已完成</h2>
+            <p style="font-size:18px; color:#555; line-height:1.8;">被试pid：<b>${pid}</b></p>
+            <p style="font-size:18px; color:#555; line-height:1.8;">你的完成码是</p>
+            <div class="completion-code">${completionCode}</div>
+            <div class="warn-box" style="text-align:left;">
+                <b>请务必完成：</b><br>
+                ①保存CSV数据文件；页面将在5秒后自动跳转回见数后问卷并携带pid；<br>
+                ②在见数平台上传CSV文件完成问卷。
+            </div>
+            <a class="jspsych-btn secondary" href="${downloadUrl}" download="${fileName}" style="margin-top:10px;">下载数据文件（${fileName}）</a>
+            <br>
+            <a class="jspsych-btn" href="${BACK_CREDAMO_URL}?pid=${pid}">无法自动跳转，点这里手动返回见数</a>
+            <p style="font-size:16px; color:#888; margin-top:28px; line-height:1.7;">
+                保存好文件，等待页面跳转，不要直接关闭标签页。
+            </p>
+        </div>`;
+        //自动下载
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        //5秒自动跳转回见数
+        setTimeout(function(){
+            window.location.href = BACK_CREDAMO_URL + "?pid=" + pid;
+        },5000);
+    }
+};
+// ==========================================
+// 4. 实验时间线构建
+// ==========================================
+var timeline = [];
+timeline.push(createInfoTrial(`
+<div class="instruction-box">
+    <h2>知情同意书</h2>
+    <p>欢迎参与本次画作评价任务。本研究旨在了解大家对于不同类型画作的直观感受与主观评价。</p>
+    <div class="warn-box">
+        <b>⚠️ 设备要求：必须使用电脑作答。</b>手机、平板无法保证刺激呈现尺寸和按钮操作，请不要使用移动端进入。
+    </div>
+    <p><b>任务概况：</b>你将依次评价一共 <b>54 幅画作</b>；任务中途将在第 27 张之后安排一次休息；整体耗时约 <b>8–12 分钟</b>。</p>
+    <p>所有图片均不包含真实人物肖像信息；数据匿名采集，仅用于学术研究。你拥有随时退出的权利，退出不会受到任何影响。</p>
+    <div class="highlight-box">
+        <b>📁 关于数据文件（请仔细阅读）：</b><br>
+        实验结束后系统自动下载CSV数据文件，保存后页面会自动跳转见数后问卷，请上传CSV完成整套实验。
+    </div>
+    <p style="margin-top:30px; text-align:center;">点击下一页，表示你已阅读并同意参与本研究。</p>
+</div>`, "consent"));
+timeline.push(instructionWithConfirmTrial);
+for(let i = 0; i < shuffledImageList.length; i++){
+    const pic = shuffledImageList[i];
+    timeline.push({
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `<div style="font-size:80px; font-weight:bold; color:#333;">+</div>`,
+        choices:"NO_KEYS",
+        trial_duration:500,
+        data:{phase:"fixation"}
+    });
+    timeline.push(makePicTrial(pic));
+    // 第 27 张（i=26）结束后休息
+    if(i === 26) {
+        timeline.push(createBreakTrial("✅ 已完成 27 / 54（约 50%）"));
+    }
+}
+timeline.push(demoTrial);
+jsPsych.run(timeline);
+</script>
+</body>
+</html>
