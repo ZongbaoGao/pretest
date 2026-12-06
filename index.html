@@ -48,6 +48,13 @@ var trialResults = [];
 var cached_demo = {};
 var imageErrorFallback = "this.onerror=null; this.src='https://via.placeholder.com/600x400?text=Image+Missing';";
 var pid = jsPsych.data.getURLVariable("pid");
+if(!pid || pid === "null" || pid === "undefined"){
+    try { pid = sessionStorage.getItem("pretest_pid"); } catch(e) {}
+    if(!pid || pid === "null" || pid === "undefined"){
+        pid = String(Math.floor(100000 + Math.random()*900000));
+        try { sessionStorage.setItem("pretest_pid", pid); } catch(e) {}
+    }
+}
 jsPsych.data.addProperties({pid: pid});
 
 async function uploadToCloud(subjId, completionCode, fileName, csvContent, rawJson){
