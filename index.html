@@ -57,6 +57,15 @@ if(!pid || pid === "null" || pid === "undefined"){
 }
 jsPsych.data.addProperties({pid: pid});
 
+// 记录实验开始/完成时间（本地时间 + UTC），便于与见数后台提交时间对应
+var experimentStartTime = new Date();
+function formatExperimentTime(d){
+    const pad = n => String(n).padStart(2,"0");
+    const local = d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+    const utc = d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())+" "+pad(d.getUTCHours())+":"+pad(d.getUTCMinutes())+":"+pad(d.getUTCSeconds());
+    return local+" (UTC "+utc+")";
+}
+
 async function uploadToCloud(subjId, completionCode, fileName, csvContent, rawJson){
     try{
         const res = await fetch(CLOUD_FUNC_URL,{
@@ -314,7 +323,10 @@ var demoTrial = {
     },
     on_finish: async function(){
         const completionCode = String(Math.floor(100000 + Math.random()*900000));
-        const headers = ["pid","completion_code","group","pic_id","orig","rt_orig","imag","rt_imag","fine","rt_fine","creat_sum","creat_mean","rt_total","age","gender","art_experience"];
+        const experimentEndTime = new Date();
+        const startStr = formatExperimentTime(experimentStartTime);
+        const endStr = formatExperimentTime(experimentEndTime);
+        const headers = ["pid","completion_code","group","pic_id","orig","rt_orig","imag","rt_imag","fine","rt_fine","creat_sum","creat_mean","rt_total","age","gender","art_experience","exp_start_time","exp_end_time"];
         const csvRows = trialResults.map(r => [
             pid,
             completionCode,
@@ -331,7 +343,9 @@ var demoTrial = {
             r.rt_total,
             cached_demo.age,
             cached_demo.gender,
-            cached_demo.art_experience
+            cached_demo.art_experience,
+            startStr,
+            endStr
         ].join(","));
         const csvText = "\uFEFF" + headers.join(",") + "\n" + csvRows.join("\n");
         const fileName = `pretest_${assignedGroup}_${pid}_${completionCode}.csv`;
