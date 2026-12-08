@@ -375,11 +375,11 @@ var demoTrial = {
             <div class="completion-code">${completionCode}</div>
             ${statusHtml}
             <div class="warn-box" style="text-align:left;">
-                <b>请保存好下方数据文件，完成后即可关闭本页面。</b>
+                <b>请保存好上方完成码，完成后即可关闭本页面。</b>
             </div>
             <a class="jspsych-btn secondary" href="${downloadUrl}" download="${fileName}" style="margin-top:10px;">下载数据文件（${fileName}）</a>
             <p style="font-size:16px; color:#888; margin-top:28px; line-height:1.7;">
-                请确认数据文件已下载保存，再关闭标签页。
+                请确认完成码保存完毕，再关闭标签页。
             </p>
         </div>`;
         const a = document.createElement("a");
@@ -403,7 +403,7 @@ timeline.push(createInfoTrial(`
     <p>所有图片均不包含真实人物肖像信息；数据匿名采集，仅用于学术研究。你拥有随时退出的权利，退出不会受到任何影响。</p>
     <div class="highlight-box">
         <b>📁 关于数据文件（请仔细阅读）：</b><br>
-        实验结束后系统会尝试自动提交数据到服务器，同时自动下载 CSV 作为本地备份。
+        实验结束后系统会尝试自动提交数据到服务器，您需要记下实验完成吗并在见数问卷后续题目里填写。
     </div>
     <p style="margin-top:30px; text-align:center;">点击下一页，表示你已阅读并同意参与本研究。</p>
 </div>`, "consent"));
